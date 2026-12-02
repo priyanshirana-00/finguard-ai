@@ -2,7 +2,7 @@
 
 FinGuard AI is an academic customer-churn analytics and prediction application. It combines a React dashboard with a FastAPI service, a scikit-learn training and prediction pipeline, and SQLite-backed prediction history.
 
-> **Academic/demo use:** The included authentication is a simple local demonstration, not production identity management. Do not use this application to make consequential decisions about real customers.
+> **Academic/demo use:** FinGuard AI has no authentication, user accounts, sessions, or role-based access control. Its API is directly accessible, so run it only on a local or otherwise trusted network; CORS is not an access-control mechanism. Do not use this application to make consequential decisions about real customers.
 
 ## Problem statement
 
@@ -23,7 +23,7 @@ Customer churn makes it difficult for subscription businesses to understand whic
 - CSV batch predictions for up to 1,000 rows and a 5 MB upload limit, with row validation.
 - Searchable, risk-filterable prediction history stored in SQLite.
 - Model comparison page with evaluation metrics and confusion matrices.
-- Public API health endpoint and protected API routes.
+- Direct access to the dashboard and core API features without a login step.
 
 ## Technology stack
 
@@ -40,7 +40,7 @@ Customer churn makes it difficult for subscription businesses to understand whic
 ```text
 Browser
   React + Vite frontend
-       | JSON / CSV over HTTP; bearer token for protected routes
+       | JSON / CSV over HTTP; no login or token required
        v
   FastAPI API
        |-- Pandas reads the optional local dataset for dashboard statistics
@@ -60,7 +60,7 @@ FinGuard_AI/
 │   ├── database/          SQLAlchemy tables and database setup
 │   ├── ml/                preprocessing, training, and saved model artifacts
 │   ├── routes/            FastAPI endpoints and request validation
-│   ├── services/          authentication, dashboard, and prediction logic
+│   ├── services/          dashboard and prediction logic
 │   ├── tests/             API and preprocessing tests
 │   ├── main.py            FastAPI application
 │   ├── requirements.txt   pinned Python dependencies
@@ -121,22 +121,21 @@ Iteration 1 is selected by held-out ROC-AUC. Metrics describe this specific spli
 
 ## Backend architecture
 
-`backend/main.py` configures the FastAPI app, loads the optional `backend/.env`, creates database tables at startup, and applies the configured CORS policy. `backend/routes/api.py` defines request schemas, authentication dependencies, CSV validation, and endpoints. The `backend/services/` modules implement authentication, dashboard calculations, and model inference. SQLAlchemy creates the local database on startup.
+`backend/main.py` configures the FastAPI app, loads the optional `backend/.env`, creates database tables at startup, and applies the configured CORS policy. `backend/routes/api.py` defines request schemas, CSV validation, and endpoints. The `backend/services/` modules implement dashboard calculations and model inference. SQLAlchemy creates the local database on startup.
 
-Authentication uses an in-memory token registry with a 12-hour lifetime. Tokens are lost when the process restarts. Configure a username and password in `backend/.env`; there are no built-in credentials. This is suitable only for local demonstration, not production deployment.
+All API routes, including dashboard, prediction, history, metrics, and health routes, are accessible without authentication. The application does not implement login, registration, logout, user sessions, or role-based authorization. Keep the backend bound to localhost or a trusted network; do not expose it directly to the public internet.
 
 ## Frontend architecture
 
-`frontend/src/App.jsx` contains the login screen, navigation, dashboard, single prediction form, batch uploader, prediction history, and model comparison. `frontend/src/api.js` sends API requests and attaches the in-memory-demo bearer token from browser local storage. Vite reads `VITE_API_URL` at build time; its local default is `http://127.0.0.1:8000`.
+`frontend/src/App.jsx` contains direct navigation to the dashboard, single prediction form, batch uploader, prediction history, and model comparison. `frontend/src/api.js` sends API requests without storing or attaching authentication tokens. Vite reads `VITE_API_URL` at build time; its local default is `http://127.0.0.1:8000`.
 
 ## API documentation and endpoints
 
-When the backend is running, interactive OpenAPI documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Only health and login are public; other endpoints require `Authorization: Bearer <access_token>`.
+When the backend is running, interactive OpenAPI documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Every endpoint below is directly accessible without a login or bearer token. Do not expose the API to untrusted networks.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Service and model-artifact health |
-| `POST` | `/api/auth/login` | Validate configured credentials and issue an in-memory token |
 | `GET` | `/api/dashboard/stats` | Dataset totals, churn ratio, retained charges, and chart series (requires the local CSV) |
 | `POST` | `/api/predictions/single` | Validate, score, and save one customer |
 | `POST` | `/api/predictions/batch` | Validate, score, and save up to 1,000 CSV rows (5 MB maximum) |
@@ -178,7 +177,7 @@ Copy-Item .\.env.example .\.env
 notepad .\.env
 ```
 
-Replace the username and password placeholders in `backend/.env` with credentials you choose. Do not commit `.env`; it is ignored by Git. The configured username is the email entered on the login screen. To use a non-local frontend origin, add it to the comma-separated `FRONTEND_ORIGINS` value.
+No credentials are required. The copied `backend/.env` is optional and contains only non-secret settings such as the allowed browser origins and optional database URL. Do not commit `.env`; it is ignored by Git. To use a non-local frontend origin, add it to the comma-separated `FRONTEND_ORIGINS` value. CORS controls browser origins only; it does not prevent other clients from calling the API.
 
 Install the frontend dependencies in another terminal:
 
@@ -250,10 +249,10 @@ No application screenshots are included yet. See [screenshots/README.md](screens
 
 ## Limitations and future improvements
 
-- The in-memory demonstration authentication is not persistent, multi-process safe, or production-ready; use a managed identity provider for deployment.
+- The application has no authentication or authorization. All API routes are open; keep the backend on localhost or a trusted network. Add an appropriate access-control layer before any deployment that needs to serve untrusted users.
 - The project has no database migration workflow and no frontend automated test suite.
 - Dataset-specific test metrics do not establish production performance, fairness, or causation; evaluate on representative, appropriately governed data before any real use.
-- Future work could add model calibration and monitoring, a reviewed explanation workflow, database migrations, frontend tests, and deployment configuration with HTTPS and persistent authentication.
+- Future work could add model calibration and monitoring, a reviewed explanation workflow, database migrations, frontend tests, and deployment configuration with HTTPS and suitable access controls where required.
 - A project license has not been added. The dataset source and redistribution license are **UNCONFIRMED**; confirm both before redistributing the CSV or selecting a license for a public release.
 
 ## Author and academic project information

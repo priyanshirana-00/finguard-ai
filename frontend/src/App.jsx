@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import {
   Activity,
   ArrowUpRight,
   BarChart3,
   BrainCircuit,
-  ChevronDown,
   CircleHelp,
   Clock3,
   FileUp,
   LayoutDashboard,
-  LogOut,
   Menu,
   Search,
   ShieldCheck,
@@ -18,7 +16,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { apiRequest, login } from "./api";
+import { apiRequest } from "./api";
 import {
   Area,
   AreaChart,
@@ -44,50 +42,19 @@ const navigation = [
 ];
 
 function App() {
-  const [token, setToken] = useState(localStorage.getItem("finguard-token"));
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const navigate = useNavigate();
   const location = useLocation();
 
-  function signOut() {
-    localStorage.removeItem("finguard-token");
-    setToken(null);
-    navigate("/login");
-  }
-
-  if (!token && location.pathname !== "/login") return <Navigate to="/login" replace />;
-  if (token && location.pathname === "/login") return <Navigate to="/" replace />;
-
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={
-          <LoginPage
-            onLogin={(nextToken) => {
-              localStorage.setItem("finguard-token", nextToken);
-              setToken(nextToken);
-              navigate("/");
-            }}
-          />
-        }
-      />
-      <Route
-        path="/*"
-        element={
-          <Shell
-            activePath={location.pathname}
-            sidebarOpen={sidebarOpen}
-            setSidebarOpen={setSidebarOpen}
-            onSignOut={signOut}
-          />
-        }
-      />
-    </Routes>
+    <Shell
+      activePath={location.pathname}
+      sidebarOpen={sidebarOpen}
+      setSidebarOpen={setSidebarOpen}
+    />
   );
 }
 
-function Shell({ activePath, sidebarOpen, setSidebarOpen, onSignOut }) {
+function Shell({ activePath, sidebarOpen, setSidebarOpen }) {
   const current = navigation.find((item) => item.path === activePath) || navigation[0];
   const [serviceHealth, setServiceHealth] = useState(null);
   useEffect(() => {
@@ -113,14 +80,13 @@ function Shell({ activePath, sidebarOpen, setSidebarOpen, onSignOut }) {
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-note"><div className="note-icon"><Activity size={17} /></div><strong>{serviceHealth?.model_ready ? "Model is ready" : serviceHealth ? "Model needs training" : "Checking model..."}</strong><span>{serviceHealth?.model_ready ? "Predictions are available." : serviceHealth ? "Run the training script to enable predictions." : "Checking API and model availability."}</span><a href="/models">View model health <ArrowUpRight size={13} /></a></div>
-          <button className="profile-button" onClick={onSignOut}><div className="avatar">FG</div><div className="profile-copy"><strong>FinGuard Admin</strong><span>Administrator</span></div><LogOut size={17} /></button>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Open menu"><Menu size={21} /></button>
           <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>{current.label}</strong></div>
-          <div className="topbar-right"><span className={`live-status ${serviceHealth?.status !== "ok" ? "status-offline" : ""}`}><i /> {serviceHealth?.status === "ok" ? serviceHealth.model_ready ? "Model online" : "Model unavailable" : serviceHealth ? "API offline" : "Connecting..."}</span><div className="top-avatar">FG</div><ChevronDown size={15} className="muted" /></div>
+          <div className="topbar-right"><span className={`live-status ${serviceHealth?.status !== "ok" ? "status-offline" : ""}`}><i /> {serviceHealth?.status === "ok" ? serviceHealth.model_ready ? "Model online" : "Model unavailable" : serviceHealth ? "API offline" : "Connecting..."}</span></div>
         </header>
         <div className="page-content">
           <Routes>
@@ -293,20 +259,6 @@ function ModelsPage() {
   const chartData = rows.map((row) => ({ name: row.name.replace(" regression", "").replace(" logistic", " LR"), Accuracy: row.accuracy, Precision: row.precision, Recall: row.recall, "F1 score": row.f1_score, "ROC-AUC": row.roc_auc }));
   const selected = rows.find((row) => row.key === metrics.selected_model);
   return <><PageHeading eyebrow="MODEL EVALUATION" title="Model performance" description="Compare model iterations measured on the same held-out customer sample." action={<span className="dataset-badge"><span /> REAL DATASET · {metrics.dataset_rows.toLocaleString()} ROWS</span>} /><div className="model-summary"><div className="model-summary-icon"><BrainCircuit size={20} /></div><div><span>Production model selected by held-out ROC-AUC</span><strong>{selected?.name}</strong></div><span className="selected-badge"><ShieldCheck size={14} /> Active model</span></div><div className="dashboard-grid model-grid"><section className="panel chart-panel wide-panel"><div className="panel-heading"><div><h2>Metric comparison</h2><p>Higher is better · scores range from 0 to 1</p></div></div><ResponsiveContainer width="100%" height={310}><BarChart data={chartData} margin={{ top: 14, right: 8, left: -18, bottom: 5 }}><CartesianGrid stroke="#edf0f5" vertical={false} /><XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fill: "#8290a5", fontSize: 10 }} /><YAxis domain={[0, 1]} tickLine={false} axisLine={false} tick={{ fill: "#8290a5", fontSize: 11 }} /><Tooltip formatter={(value) => Number(value).toFixed(3)} /><Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} /><Bar dataKey="Accuracy" fill="#4268e8" radius={[4, 4, 0, 0]} /><Bar dataKey="Precision" fill="#34a98b" radius={[4, 4, 0, 0]} /><Bar dataKey="Recall" fill="#f4b24f" radius={[4, 4, 0, 0]} /><Bar dataKey="F1 score" fill="#a186e9" radius={[4, 4, 0, 0]} /><Bar dataKey="ROC-AUC" fill="#f28a71" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></section><section className="panel chart-panel"><div className="panel-heading"><div><h2>Evaluation setup</h2><p>Held-out test methodology</p></div></div><div className="method-list"><div><span>Dataset</span><strong>{metrics.dataset}</strong></div><div><span>Training rows</span><strong>{metrics.train_rows.toLocaleString()}</strong></div><div><span>Test rows</span><strong>{metrics.test_rows.toLocaleString()}</strong></div><div><span>Split strategy</span><strong>80 / 20 · stratified</strong></div><div><span>Random seed</span><strong>{metrics.random_state}</strong></div><div><span>Selected model</span><strong>{metrics.selected_model.replace("_", " ")}</strong></div></div><div className="threshold-note"><strong>Risk category thresholds</strong><span>Low: &lt; 35% · Medium: 35–64% · High: ≥ 65%</span></div></section></div><section className="panel model-table-panel"><div className="panel-heading"><div><h2>Detailed evaluation</h2><p>Precision, recall, and F1 use churn as the positive class.</p></div></div><div className="table-scroll"><table><thead><tr><th>Model iteration</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 score</th><th>ROC-AUC</th><th>Confusion matrix</th></tr></thead><tbody>{rows.map((row) => <tr key={row.key}><td><strong>{row.name}</strong>{row.key === metrics.selected_model && <span className="inline-selected">ACTIVE</span>}</td><td>{row.accuracy.toFixed(3)}</td><td>{row.precision.toFixed(3)}</td><td>{row.recall.toFixed(3)}</td><td>{row.f1_score.toFixed(3)}</td><td><strong>{row.roc_auc.toFixed(3)}</strong></td><td><span className="matrix-value">TN {row.confusion_matrix[0][0]} · FP {row.confusion_matrix[0][1]}<br />FN {row.confusion_matrix[1][0]} · TP {row.confusion_matrix[1][1]}</span></td></tr>)}</tbody></table></div></section><p className="method-footnote">All preprocessing is fitted within each training fold only. Iteration 3 parameters: {JSON.stringify(metrics.tuned_random_forest_parameters)}.</p></>;
-}
-
-function LoginPage({ onLogin }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function submit(event) {
-    event.preventDefault(); setError(""); setBusy(true);
-    try { const result = await login(email, password); onLogin(result.access_token); }
-    catch (issue) { setError(issue.message); }
-    finally { setBusy(false); }
-  }
-  return <main className="login-page"><div className="login-decoration decoration-one" /><div className="login-decoration decoration-two" /><section className="login-card"><div className="login-brand"><div className="brand-mark"><ShieldCheck size={22} /></div><div><strong>finguard<span>ai</span></strong><small>CHURN INTELLIGENCE</small></div></div><div className="login-heading"><span className="eyebrow">WELCOME BACK</span><h1>Sign in to your workspace</h1><p>Your customer intelligence, in one place.</p></div><form onSubmit={submit} className="login-form"><label className="field"><span>Email address</span><input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" /></label><label className="field"><span>Password</span><input type="password" required value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" /></label><ErrorMessage>{error}</ErrorMessage><button className="button button-primary login-submit" disabled={busy}>{busy ? <><span className="button-spinner" /> Signing in...</> : "Sign in to FinGuard"}</button></form><div className="demo-hint"><ShieldCheck size={15} /><span>Set your demo credentials in <code>backend/.env</code> before signing in.</span></div></section><span className="login-footer">FinGuard AI · Customer churn prediction platform</span></main>;
 }
 
 export default App;

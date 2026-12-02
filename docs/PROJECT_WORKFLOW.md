@@ -13,11 +13,11 @@
 
 ## Application startup
 
-1. Create a Python environment, install `backend/requirements.txt`, and configure credentials in a private `backend/.env` copied from `.env.example`.
+1. Create a Python environment and install `backend/requirements.txt`. Copy `backend/.env.example` to `.env` only if you need to customize the browser origins or database URL; no credentials are required.
 2. Place the authorized dataset at the expected local path if dashboard statistics or training are needed.
 3. Start Uvicorn from the `backend` directory. FastAPI loads the configuration, initializes the SQLite table, and exposes the API; startup and model inference do not require the dataset CSV.
 4. Start Vite from `frontend`; it uses `VITE_API_URL` or the local API default.
-5. The frontend calls the public health endpoint, then signs in through `/api/auth/login`. Protected requests attach the returned bearer token.
+5. Open the frontend directly. It calls the API without login or bearer tokens; all API routes are publicly accessible, so keep the backend on localhost or a trusted network.
 
 ## Prediction flow
 
@@ -46,4 +46,4 @@ Set-Location .\frontend
 npm run build
 ```
 
-The backend tests exercise health, configured and invalid login, authorization, dataset statistics, prediction validation/persistence, CSV validation, history, model metrics, and preprocessing. Dataset statistics and preprocessing tests require the local CSV at the documented path. There is no separate frontend test runner configured; the Vite production build is the current frontend check.
+The backend tests exercise public health and core routes, verify that the removed login route returns 404, and cover dataset statistics, prediction validation/persistence, CSV validation, history, model metrics, and preprocessing. Dataset statistics and preprocessing tests require the local CSV at the documented path. There is no separate frontend test runner configured; the Vite production build is the current frontend check.

@@ -4,7 +4,7 @@
 
 ## Readiness summary
 
-The project is prepared for a private or academic showcase repository, subject to confirming author/college details and the dataset's redistribution terms. No remote was configured and nothing was pushed. The current `main` branch is unborn and has no staged files. An internal tooling checkpoint ref contains an earlier baseline snapshot that includes the CSV; it is not the `main` branch and there is no remote. A normal push of `main` will not publish that checkpoint ref. Do not use `git push --all` or `--mirror`.
+The project is prepared for a private or academic showcase repository, subject to confirming author/college details and the dataset's redistribution terms. The existing `main` branch tracks `origin/main`. The authentication-removal changes in this follow-up are unstaged; they have not been committed or pushed.
 
 ## Files created
 
@@ -26,11 +26,12 @@ The project is prepared for a private or academic showcase repository, subject t
 - `docs/PROJECT_ARCHITECTURE.md` and `docs/PROJECT_WORKFLOW.md` - document the unconfirmed source/license, local path, and dataset dependencies.
 - `backend/main.py` - load optional backend `.env` before application modules and narrow the CORS method/header allow-list.
 - `backend/analyze_data.py` and `backend/explore_data.py` - resolve the dataset relative to the source files so they can be run from any working directory.
-- `backend/services/auth.py` - remove publicly known built-in credentials; return an explicit configuration error if credentials are missing.
-- `backend/tests/test_api.py` - cover missing credentials and local CORS preflight behavior.
-- `frontend/src/App.jsx` - remove prefilled credentials and point the user to the local environment configuration.
+- `backend/routes/api.py`, `backend/services/auth.py`, `backend/main.py`, and `backend/.env.example` - remove login and authentication dependencies, remove credential configuration, and stop allowing Authorization in CORS.
+- `backend/tests/test_api.py` - exercise the core APIs without credentials, check that the removed login endpoint returns 404, and verify CORS behavior.
+- `frontend/src/App.jsx`, `frontend/src/api.js`, and `frontend/src/styles.css` - remove the login screen, token handling, profile/logout controls, and their unused styles.
 - `backend/requirements.txt` - normalize the existing dependency pins from UTF-16 to UTF-8 so the file is readable in repository tools.
-- `reports/FINAL_TESTING_REPORT.md` - replace stale setup/security statements with the latest verification results and current limitations.
+- `README.md`, `docs/PROJECT_ARCHITECTURE.md`, and `docs/PROJECT_WORKFLOW.md` - document direct, unauthenticated access and trusted-network limits.
+- `reports/FINAL_TESTING_REPORT.md` and this report - update security and verification details after removing authentication.
 
 No application features were rebuilt. The single/batch prediction behavior and model artifacts remain present. The original CSV remains on the developer's computer but is excluded from new commits on `main`.
 
@@ -49,11 +50,11 @@ Ignored local dependencies and build output were not deleted; they remain on thi
 
 ## Security review
 
-- Found the demo email/password defaults in backend authentication, the React login form, and documentation. Removed those defaults. The backend now requires `FIN_GUARD_USERNAME` and `FIN_GUARD_PASSWORD`; absent values produce HTTP 503 instead of falling back to a public password. The login form starts blank.
+- Authentication and authorization have been removed: there are no login or registration routes, users, roles, bearer tokens, or user sessions. All API endpoints are accessible without credentials.
+- Removed authentication-only credential settings from `backend/.env.example`; it retains non-authentication configuration such as frontend origins and the optional database URL.
 - Added backend and frontend `.env.example` files with placeholders/local URLs only. `.env` files are ignored.
-- CORS already used a local-origin allow-list by default. Restricted allowed methods to GET/POST and headers to Authorization/Content-Type, with cookie credentials disabled; configurable origins are still available through `FRONTEND_ORIGINS`.
-- No API keys, access tokens, or private service URLs were found in the reviewed source/configuration. Test-only passwords are isolated in tests.
-- Existing authentication is still demonstration-only: tokens are held in memory and the frontend stores them in local storage. Do not deploy this authentication flow as-is.
+- CORS uses a local-origin allow-list by default, GET/POST methods, and Content-Type headers only. CORS is not an access-control mechanism; the unauthenticated API should remain on localhost or a trusted network.
+- No API keys, access tokens, or private service URLs are required by the application.
 - Joblib model files use Python object serialization; load only artifacts from a trusted source.
 - The existing local SQLite database has prediction records, so it is explicitly excluded. Do not add a populated local database or real customer data to a public repository.
 
@@ -78,7 +79,7 @@ No screenshot images were found. `screenshots/README.md` lists useful real appli
 - Python: 3.13.2 in the existing project environment.
 - `python -m pip check`: passed, no broken requirements.
 - `python -m pip install --dry-run --no-index -r .\backend\requirements.txt`: passed; all 48 pinned requirements parsed and were already satisfied.
-- `python -m pytest .\backend\tests -q`: **16 passed**, with one upstream Starlette/httpx deprecation warning.
+- `python -m pytest .\backend\tests -q`: **14 passed**, with one upstream Starlette/httpx deprecation warning after authentication removal.
 - `npm run build`: passed using Vite 6.4.6.
 - Fresh backend Uvicorn startup: `/api/health` returned status `ok` and `model_ready: true`; the temporary process was stopped afterward.
 - The frontend dev URL returned HTTP 200.
@@ -90,25 +91,23 @@ Details are in [FINAL_TESTING_REPORT.md](FINAL_TESTING_REPORT.md).
 
 ## Remaining work before public publication
 
-1. Replace the credential placeholders in a private `backend/.env` on the local machine; do not commit it.
+1. Keep the unauthenticated API on localhost or a trusted network; add appropriate access controls before serving untrusted users.
 2. Confirm the CSV's exact source URL and redistribution terms before supplying a download link or sharing the data.
 3. Add the author's confirmed name, college, mentor, and academic session to the README if desired.
 4. Capture genuine screenshots if useful, after removing customer identifiers and other private information.
 5. Decide on a project license only after confirming ownership and third-party dataset terms.
-6. If deploying beyond a local demo, replace the authentication/session approach and configure HTTPS and deployment-specific CORS.
 
 ## Upload commands
 
-The local repository is initialized but nothing is staged, committed, remotely connected, or pushed. After reviewing `git status` and confirming the publishing decisions above, use:
+The existing branch tracks `origin/main`. No authentication-removal changes have been staged, committed, or pushed. After reviewing `git status` and explicitly approving publication, stage and commit the intended changes, then push the existing branch:
 
 ```powershell
+git status
 git add .
 git status
 git diff --cached --stat
-git commit -m "Initial commit - FinGuard AI"
-git branch -M main
-git remote add origin YOUR_REPOSITORY_URL
-git push -u origin main
+git commit -m "Remove application authentication"
+git push
 ```
 
-The commands above are instructions only; no commit, remote configuration, or push was performed during this preparation.
+The commands above are instructions only; no commit or push was performed during this authentication-removal task.

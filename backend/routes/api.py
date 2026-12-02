@@ -11,17 +11,10 @@ from sqlalchemy.orm import Session
 
 from database.db import get_db
 from database.models import PredictionRecord
-from services.auth import authenticate, require_auth
 from services.dashboard import get_dashboard_statistics
 from services.prediction import ARTIFACT_DIR, get_metrics, predict_customer
 
 router = APIRouter(prefix="/api")
-protected = [Depends(require_auth)]
-
-
-class LoginRequest(BaseModel):
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)
-    password: str = Field(min_length=1, max_length=128)
 
 
 class CustomerInput(BaseModel):
@@ -97,15 +90,7 @@ def health_check() -> dict:
     }
 
 
-@router.post("/auth/login")
-def login(request: LoginRequest) -> dict:
-    return {
-        "access_token": authenticate(request.email, request.password),
-        "token_type": "bearer",
-    }
-
-
-@router.get("/dashboard/stats", dependencies=protected)
+@router.get("/dashboard/stats")
 def dashboard_stats() -> dict:
     try:
         return get_dashboard_statistics()
@@ -113,7 +98,7 @@ def dashboard_stats() -> dict:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
 
-@router.post("/predictions/single", status_code=status.HTTP_201_CREATED, dependencies=protected)
+@router.post("/predictions/single", status_code=status.HTTP_201_CREATED)
 def single_prediction(
     customer: CustomerInput, db: Session = Depends(get_db)
 ) -> dict:
@@ -123,7 +108,7 @@ def single_prediction(
     return {**result, "prediction_id": record.id}
 
 
-@router.post("/predictions/batch", status_code=status.HTTP_201_CREATED, dependencies=protected)
+@router.post("/predictions/batch", status_code=status.HTTP_201_CREATED)
 async def batch_prediction(
     file: UploadFile = File(...), db: Session = Depends(get_db)
 ) -> dict:
@@ -192,7 +177,7 @@ async def batch_prediction(
     return {"count": len(results), "predictions": results}
 
 
-@router.get("/predictions/history", dependencies=protected)
+@router.get("/predictions/history")
 def prediction_history(
     search: str = Query(default="", max_length=100),
     risk: str | None = Query(default=None, pattern="^(Low|Medium|High)$"),
@@ -220,6 +205,6 @@ def prediction_history(
     }
 
 
-@router.get("/models/metrics", dependencies=protected)
+@router.get("/models/metrics")
 def model_metrics() -> dict:
     return get_metrics()

@@ -6,12 +6,12 @@
                          +-----------------------------+
                          | Browser                     |
                          | React UI, React Router,     |
-                         | Recharts, local token store |
+                         | Recharts                     |
                          +--------------+--------------+
                                         |
                               HTTP JSON / multipart CSV
-                              bearer token on protected
-                              API calls; CORS allow-list
+                              no login or token; CORS
+                              allow-list for browsers
                                         |
                          +--------------v--------------+
                          | FastAPI application         |
@@ -20,7 +20,7 @@
                             |           |           |
                 +-----------v--+  +-----v-----+  +--v-----------------+
                 | services/    |  | database/ |  | ml/artifacts/     |
-                | auth, stats, |  | SQLAlchemy|  | joblib pipelines  |
+                | stats,       |  | SQLAlchemy|  | joblib pipelines  |
                 | prediction   |  | SQLite    |  | and metrics JSON  |
                 +------+-------+  +-----------+  +-------------------+
                        |
@@ -33,11 +33,10 @@
 
 ## Responsibilities
 
-- **`frontend/src/App.jsx`:** application routes and screens for login, overview, single predictions, batch upload, history, and model evaluation.
-- **`frontend/src/api.js`:** API URL configuration, request construction, bearer-token attachment, and user-facing API errors.
+- **`frontend/src/App.jsx`:** direct navigation to the overview, single predictions, batch upload, history, and model evaluation.
+- **`frontend/src/api.js`:** API URL configuration, request construction, and user-facing API errors; no token storage or attachment.
 - **`backend/main.py`:** loads optional backend environment configuration, configures FastAPI/CORS, and initializes SQLAlchemy tables at startup.
-- **`backend/routes/api.py`:** endpoint definitions, Pydantic input validation, authentication dependencies, batch CSV checks, and history serialization.
-- **`backend/services/auth.py`:** compares configured local demo credentials and manages process-memory bearer-token expiry.
+- **`backend/routes/api.py`:** public endpoint definitions, Pydantic input validation, batch CSV checks, and history serialization.
 - **`backend/services/dashboard.py`:** computes portfolio statistics and chart series from the local dataset CSV.
 - **`backend/services/prediction.py`:** loads cached model/metrics artifacts, predicts probability, and assigns the displayed risk band.
 - **`backend/database/`:** SQLAlchemy engine, session dependency, and prediction record schema. SQLite is the local default; runtime database files are not versioned.
@@ -46,9 +45,9 @@
 
 ## Runtime configuration
 
-`backend/.env` can define `FIN_GUARD_USERNAME`, `FIN_GUARD_PASSWORD`, `FRONTEND_ORIGINS`, and optionally `DATABASE_URL`. See `backend/.env.example`. `frontend/.env` can define `VITE_API_URL`; see `frontend/.env.example`. The examples contain placeholders/local URLs only. Secret-bearing `.env` files and the local database are ignored by Git.
+`backend/.env` can define `FRONTEND_ORIGINS` and optionally `DATABASE_URL`. See `backend/.env.example`. `frontend/.env` can define `VITE_API_URL`; see `frontend/.env.example`. No authentication credentials are configured or required. Secret-bearing `.env` files and the local database are ignored by Git.
 
-The API allows only the configured browser origins, GET/POST methods, and Authorization/Content-Type headers. Cookie credentials are not enabled because the application uses bearer authorization headers. The default origins are the two local Vite URLs.
+The API allows only the configured browser origins, GET/POST methods, and Content-Type headers. Browser CORS restrictions do not authenticate clients or prevent direct API access. The default origins are the two local Vite URLs.
 
 ## Data and artifacts
 
@@ -58,4 +57,4 @@ Single/batch inference uses the saved scikit-learn pipeline, and model metrics u
 
 ## Security boundary
 
-The login flow is for local demonstration only: credentials are configured by the operator, tokens live in process memory, and the frontend stores the token in local storage. Use a managed identity system, secure cookie/token handling, HTTPS, deployment-specific CORS, and persistent session management before exposing the service to users.
+The application has no authentication or authorization: there are no login or registration routes, users, roles, tokens, or user sessions. All API endpoints are directly accessible. Run the backend only on localhost or a trusted network, and add suitable access controls before deploying it for untrusted users.

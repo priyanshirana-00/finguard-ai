@@ -6,12 +6,12 @@
 
 | Check | Result | Evidence |
 |---|---|---|
-| Backend automated tests | PASS | `16 passed`; one upstream Starlette/httpx deprecation warning |
+| Backend automated tests | PASS | `14 passed`; one upstream Starlette/httpx deprecation warning |
 | Python dependency consistency | PASS | `pip check`: `No broken requirements found.` |
 | Requirements installation parsing | PASS | `pip install --dry-run --no-index -r .\backend\requirements.txt` parsed all pinned requirements |
 | Frontend production build | PASS | `npm run build` completed with Vite 6.4.6 |
-| CORS preflight | PASS | API test confirms the local frontend origin and POST method are accepted |
-| Missing login configuration | PASS | API test confirms login returns HTTP 503 when credentials are not configured |
+| CORS preflight | PASS | API test confirms the local frontend origin and POST method are accepted; Authorization is not allowed |
+| Authentication removal | PASS | Core route tests call the API without credentials; the removed `/api/auth/login` route returns HTTP 404 |
 | Dataset and artifact paths | PASS | The local CSV exists at the expected path; training, dashboard, and analysis-script paths resolve from project files |
 | Live backend startup | PASS | Fresh Uvicorn process returned health status `ok` and `model_ready: true`; local frontend returned HTTP 200 |
 
@@ -30,7 +30,7 @@ npm run build
 The backend tests completed with:
 
 ```text
-16 passed, 1 warning
+14 passed, 1 warning
 ```
 
 The warning comes from the installed Starlette test client deprecating its use of `httpx`; it does not fail the test suite. There is no separate frontend test runner configured.
@@ -56,5 +56,5 @@ The split is stratified 80/20 with random seed 42. Iteration 1 is selected by he
 - Automated backend tests and the production frontend build were run for this preparation.
 - No new browser-based end-to-end session was run as part of this verification.
 - The frontend has no configured automated test suite.
-- Authentication is an in-memory local demo: a server restart invalidates tokens; this is not production identity management.
+- The application intentionally has no authentication or authorization. All API routes are directly accessible; use only on localhost or a trusted network.
 - The test run retains one upstream Starlette/httpx deprecation warning.
